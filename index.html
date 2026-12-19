@@ -5,601 +5,381 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Interactive Virtual Room | Assignment 05</title>
-
   <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-
   <style>
     * { box-sizing: border-box; }
-
     html, body {
-      margin: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      font-family: Arial, sans-serif;
+      margin: 0; width: 100%; height: 100%;
+      overflow: hidden; font-family: Arial, sans-serif;
     }
-
     a-scene {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      position: fixed; inset: 0; width: 100%; height: 100%;
     }
-
     #control-panel {
-      position: fixed;
-      z-index: 20;
-      top: 12px;
-      left: 12px;
+      position: fixed; z-index: 20; top: 12px; left: 12px;
       width: min(310px, calc(100vw - 24px));
-      padding: 13px;
-      color: #26332d;
+      padding: 13px; color: #26332d;
       background: rgba(255,255,255,.95);
       border: 1px solid rgba(38,51,45,.16);
       border-radius: 14px;
       box-shadow: 0 5px 22px rgba(0,0,0,.18);
       backdrop-filter: blur(8px);
-      max-height: calc(100vh - 24px);
-      overflow-y: auto;
+      max-height: calc(100vh - 24px); overflow-y: auto;
     }
-
     #control-panel h1 {
-      font-size: 17px;
-      margin: 0 0 4px;
-      color: #263d35;
+      font-size: 17px; margin: 0 0 4px; color: #263d35;
     }
-
     #control-panel .subtitle {
-      margin: 0 0 11px;
-      font-size: 11px;
-      color: #64716a;
+      margin: 0 0 11px; font-size: 11px; color: #64716a;
     }
-
-    .control-section {
-      margin-top: 10px;
-    }
-
+    .control-section { margin-top: 10px; }
     .control-section h2 {
-      margin: 0 0 6px;
-      font-size: 11px;
-      letter-spacing: .06em;
-      text-transform: uppercase;
+      margin: 0 0 6px; font-size: 11px;
+      letter-spacing: .06em; text-transform: uppercase;
       color: #68766e;
     }
-
-    .button-row {
-      display: flex;
-      gap: 7px;
-    }
-
+    .button-row { display: flex; gap: 7px; }
     button {
-      flex: 1;
-      min-height: 39px;
-      padding: 8px 9px;
-      border: 0;
-      border-radius: 8px;
-      background: #e9eee9;
-      color: #263d35;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      touch-action: manipulation;
+      flex: 1; min-height: 39px; padding: 8px 9px;
+      border: 0; border-radius: 8px;
+      background: #e9eee9; color: #263d35;
+      font-size: 12px; font-weight: 700;
+      cursor: pointer; touch-action: manipulation;
     }
-
-    button:active {
-      transform: scale(.98);
-    }
-
-    button:focus-visible {
-      outline: 3px solid #d49a43;
-      outline-offset: 2px;
-    }
-
-    .red {
-      background: #c9413d;
-      color: #fff;
-    }
-
-    .blue {
-      background: #2866a5;
-      color: #fff;
-    }
-
+    button:active { transform: scale(.98); }
+    .red { background: #c9413d; color: #fff; }
+    .blue { background: #2866a5; color: #fff; }
     .beige {
-      background: #e7dfd2;
-      color: #4b4034;
+      background: #e7dfd2; color: #4b4034;
       border: 1px solid #d2c6b5;
     }
-
-    .green {
-      background: #a8b5a0;
-      color: #263d35;
-    }
-
-    .dark {
-      background: #34483f;
-      color: #fff;
-    }
-
+    .green { background: #a8b5a0; color: #263d35; }
+    .dark { background: #34483f; color: #fff; }
     #status {
-      margin: 10px 0 0;
-      padding: 8px;
-      border-radius: 7px;
-      background: #f1f4f1;
-      color: #45534b;
-      font-size: 11px;
-      line-height: 1.35;
+      margin: 10px 0 0; padding: 8px; border-radius: 7px;
+      background: #f1f4f1; color: #45534b;
+      font-size: 11px; line-height: 1.35;
     }
-
     #help {
-      margin: 7px 0 0;
-      color: #69756e;
-      font-size: 10px;
-      line-height: 1.35;
+      margin: 7px 0 0; color: #69756e;
+      font-size: 10px; line-height: 1.35;
     }
-
     @media (max-width: 600px) {
       #control-panel {
-        top: 8px;
-        left: 8px;
+        top: 8px; left: 8px;
         width: min(275px, calc(100vw - 16px));
-        padding: 10px;
-        max-height: 57vh;
+        padding: 10px; max-height: 57vh;
       }
-
-      #control-panel h1 {
-        font-size: 15px;
-      }
-
-      .control-section {
-        margin-top: 8px;
-      }
-
-      button {
-        min-height: 36px;
-        padding: 7px 6px;
-        font-size: 11px;
-      }
-
-      #status {
-        font-size: 10px;
-        margin-top: 7px;
-      }
-
-      #help {
-        font-size: 9px;
-      }
+      #control-panel h1 { font-size: 15px; }
+      .control-section { margin-top: 8px; }
+      button { min-height: 36px; padding: 7px 6px; font-size: 11px; }
+      #status { font-size: 10px; margin-top: 7px; }
+      #help { font-size: 9px; }
     }
   </style>
 </head>
-
 <body>
 
-  <!-- INTERACTIVE CONTROL PANEL -->
-
   <div id="control-panel">
-
     <h1>Virtual Room Controls</h1>
-    <p class="subtitle">
-      Assignment 05 | Interactive Interior Design
-    </p>
+    <p class="subtitle">Assignment 05 | Interactive Interior Design</p>
 
     <div class="control-section">
-      <h2>Chair Colour</h2>
+      <h2>Chair colour</h2>
       <div class="button-row">
-        <button class="red" id="chair-red">
-          Red Chair
-        </button>
-
-        <button class="blue" id="chair-blue">
-          Blue Chair
-        </button>
+        <button class="red" id="chair-red">Red Chair</button>
+        <button class="blue" id="chair-blue">Blue Chair</button>
       </div>
     </div>
 
     <div class="control-section">
-      <h2>Chair Layout</h2>
+      <h2>Chair layout</h2>
       <div class="button-row">
-        <button id="layout-a">
-          Layout A
-        </button>
-
-        <button id="layout-b">
-          Layout B
-        </button>
+        <button id="layout-a">Layout A</button>
+        <button id="layout-b">Layout B</button>
       </div>
     </div>
 
     <div class="control-section">
-      <h2>Back Wall Colour</h2>
+      <h2>Back wall colour</h2>
       <div class="button-row">
-        <button class="beige" id="wall-beige">
-          Beige Wall
-        </button>
-
-        <button class="green" id="wall-green">
-          Green Wall
-        </button>
+        <button class="beige" id="wall-beige">Beige Wall</button>
+        <button class="green" id="wall-green">Green Wall</button>
       </div>
     </div>
 
     <div class="control-section">
       <div class="button-row">
-        <button class="dark" id="reset">
-          Reset Design
-        </button>
-
-        <button id="motion">
-          Enable Motion
-        </button>
+        <button class="dark" id="reset">Reset Design</button>
+        <button id="motion">Enable Motion</button>
       </div>
     </div>
 
     <div class="control-section">
       <div class="button-row">
-        <button class="dark" id="enter-vr">
-          Enter VR
-        </button>
+        <button class="dark" id="enter-vr">Enter VR</button>
       </div>
     </div>
 
-    <p id="status">
+    <p id="status" role="status" aria-live="polite">
       Loading room controls...
     </p>
-
     <p id="help">
       Desktop: drag to look around; use W, A, S, D to move.
-      Mobile: tap Enable Motion if permission is requested.
+      Mobile: tap Enable Motion and allow sensor access.
       Immersive VR depends on browser and device support.
     </p>
-
   </div>
 
-  <!-- A-FRAME VIRTUAL ROOM -->
-
-  <a-scene
-    embedded
+  <a-scene embedded
     background="color: #D9E8F0"
     vr-mode-ui="enabled: true"
     device-orientation-permission-ui="enabled: true"
     renderer="colorManagement: true">
 
-    <!-- Floor -->
-    <a-box
-      position="0 -0.05 -2"
-      width="5"
-      height="0.1"
-      depth="4"
-      color="#D8C2A8">
-    </a-box>
+    <a-box position="0 -0.05 -2"
+      width="5" height="0.1" depth="4"
+      color="#D8C2A8"></a-box>
 
-    <!-- Back Wall -->
-    <a-box
-      id="backWall"
+    <a-box id="backWall"
       position="0 1.5 -4"
-      width="5"
-      height="3"
-      depth="0.1"
-      color="#E7DFD2">
-    </a-box>
+      width="5" height="3" depth="0.1"
+      color="#E7DFD2"></a-box>
 
-    <!-- Left Wall -->
-    <a-box
-      position="-2.5 1.5 -2"
-      width="0.1"
-      height="3"
-      depth="4"
-      color="#C5D0C9">
-    </a-box>
+    <a-box position="-2.5 1.5 -2"
+      width="0.1" height="3" depth="4"
+      color="#C5D0C9"></a-box>
 
-    <!-- Right Wall -->
-    <a-box
-      position="2.5 1.5 -2"
-      width="0.1"
-      height="3"
-      depth="4"
-      color="#C5D0C9">
-    </a-box>
-
-    <!-- Chair Group -->
+    <a-box position="2.5 1.5 -2"
+      width="0.1" height="3" depth="4"
+      color="#C5D0C9"></a-box>
 
     <a-entity id="chair" position="0 0 -2">
-
-      <!-- Seat -->
-      <a-box
-        position="0 0.5 0"
-        width="1"
-        height="0.1"
-        depth="1"
-        color="#D94B45">
-      </a-box>
-
-      <!-- Backrest -->
-      <a-box
-        position="0 1 -0.45"
-        width="1"
-        height="1"
-        depth="0.1"
-        color="#D94B45">
-      </a-box>
-
-      <!-- Chair Legs -->
-      <a-box
-        position="-0.4 0.25 -0.4"
-        width="0.1"
-        height="0.5"
-        depth="0.1"
-        color="#C93F39">
-      </a-box>
-
-      <a-box
-        position="0.4 0.25 -0.4"
-        width="0.1"
-        height="0.5"
-        depth="0.1"
-        color="#C93F39">
-      </a-box>
-
-      <a-box
-        position="-0.4 0.25 0.4"
-        width="0.1"
-        height="0.5"
-        depth="0.1"
-        color="#C93F39">
-      </a-box>
-
-      <a-box
-        position="0.4 0.25 0.4"
-        width="0.1"
-        height="0.5"
-        depth="0.1"
-        color="#C93F39">
-      </a-box>
-
+      <a-box position="0 0.5 0"
+        width="1" height="0.1" depth="1"
+        color="#D94B45"></a-box>
+      <a-box position="0 1 -0.45"
+        width="1" height="1" depth="0.1"
+        color="#D94B45"></a-box>
+      <a-box position="-0.4 0.25 -0.4"
+        width="0.1" height="0.5" depth="0.1"
+        color="#C93F39"></a-box>
+      <a-box position="0.4 0.25 -0.4"
+        width="0.1" height="0.5" depth="0.1"
+        color="#C93F39"></a-box>
+      <a-box position="-0.4 0.25 0.4"
+        width="0.1" height="0.5" depth="0.1"
+        color="#C93F39"></a-box>
+      <a-box position="0.4 0.25 0.4"
+        width="0.1" height="0.5" depth="0.1"
+        color="#C93F39"></a-box>
     </a-entity>
 
-    <!-- Camera -->
-
-    <a-camera
-      position="0 1.6 0"
+    <a-camera position="0 1.6 0"
       look-controls
       wasd-controls="acceleration: 18">
     </a-camera>
-
   </a-scene>
 
-  <!-- JAVASCRIPT INTERACTIONS -->
-
   <script>
-
     (function () {
-
       const chair = document.querySelector('#chair');
       const backWall = document.querySelector('#backWall');
       const scene = document.querySelector('a-scene');
       const status = document.querySelector('#status');
+      const cameraEl = document.querySelector('a-camera');
 
       function setStatus(message) {
         status.textContent = message;
       }
 
       function setChairColor(mainColor, legColor) {
-
-        chair.querySelectorAll('a-box').forEach(
-          (part, index) => {
-            part.setAttribute(
-              'color',
-              index < 2 ? mainColor : legColor
-            );
-          }
-        );
-
+        chair.querySelectorAll('a-box').forEach((part, index) => {
+          part.setAttribute(
+            'color',
+            index < 2 ? mainColor : legColor
+          );
+        });
       }
 
-      // RED CHAIR
+      document.querySelector('#chair-red').addEventListener('click', () => {
+        setChairColor('#D94B45', '#C93F39');
+        setStatus('Red chair selected.');
+      });
 
-      document.querySelector('#chair-red')
-        .addEventListener('click', () => {
+      document.querySelector('#chair-blue').addEventListener('click', () => {
+        setChairColor('#2878B8', '#1F5D91');
+        setStatus('Blue chair selected.');
+      });
 
-          setChairColor('#D94B45', '#C93F39');
-          setStatus('Red chair selected.');
+      document.querySelector('#layout-a').addEventListener('click', () => {
+        chair.setAttribute('position', '-0.8 0 -2');
+        setStatus('Layout A selected: chair moved to the left.');
+      });
 
-        });
+      document.querySelector('#layout-b').addEventListener('click', () => {
+        chair.setAttribute('position', '0.8 0 -2');
+        setStatus('Layout B selected: chair moved to the right.');
+      });
 
-      // BLUE CHAIR
+      document.querySelector('#wall-beige').addEventListener('click', () => {
+        backWall.setAttribute('color', '#E7DFD2');
+        setStatus('Beige back wall selected.');
+      });
 
-      document.querySelector('#chair-blue')
-        .addEventListener('click', () => {
+      document.querySelector('#wall-green').addEventListener('click', () => {
+        backWall.setAttribute('color', '#A8B5A0');
+        setStatus('Green back wall selected.');
+      });
 
-          setChairColor('#2878B8', '#1F5D91');
-          setStatus('Blue chair selected.');
+      document.querySelector('#reset').addEventListener('click', () => {
+        chair.setAttribute('position', '0 0 -2');
+        setChairColor('#D94B45', '#C93F39');
+        backWall.setAttribute('color', '#E7DFD2');
+        setStatus('Design reset: original design restored.');
+      });
 
-        });
+      // Mobile device orientation control
+      let motionActive = false;
+      let firstMotionEvent = true;
 
-      // LAYOUT A
+      const zee = new THREE.Vector3(0, 0, 1);
+      const euler = new THREE.Euler();
+      const q0 = new THREE.Quaternion();
+      const q1 = new THREE.Quaternion(
+        -Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)
+      );
 
-      document.querySelector('#layout-a')
-        .addEventListener('click', () => {
+      function screenOrientationRadians() {
+        const angle = (screen.orientation &&
+          typeof screen.orientation.angle === 'number')
+          ? screen.orientation.angle
+          : (typeof window.orientation === 'number'
+            ? window.orientation : 0);
 
-          chair.setAttribute(
-            'position',
-            '-0.8 0 -2'
-          );
+        return THREE.MathUtils.degToRad(angle || 0);
+      }
 
+      function handleDeviceOrientation(event) {
+        if (event.alpha === null ||
+            event.beta === null ||
+            event.gamma === null) {
+          return;
+        }
+
+        const alpha = THREE.MathUtils.degToRad(event.alpha);
+        const beta = THREE.MathUtils.degToRad(event.beta);
+        const gamma = THREE.MathUtils.degToRad(event.gamma);
+
+        euler.set(beta, alpha, -gamma, 'YXZ');
+
+        cameraEl.object3D.quaternion.setFromEuler(euler);
+        cameraEl.object3D.quaternion.multiply(q1);
+
+        q0.setFromAxisAngle(
+          zee,
+          -screenOrientationRadians()
+        );
+
+        cameraEl.object3D.quaternion.multiply(q0);
+
+        if (firstMotionEvent) {
+          firstMotionEvent = false;
           setStatus(
-            'Layout A selected: chair moved to the left.'
+            'Motion is active. Move your phone to look around the room.'
           );
+        }
+      }
 
-        });
-
-      // LAYOUT B
-
-      document.querySelector('#layout-b')
-        .addEventListener('click', () => {
-
-          chair.setAttribute(
-            'position',
-            '0.8 0 -2'
-          );
-
-          setStatus(
-            'Layout B selected: chair moved to the right.'
-          );
-
-        });
-
-      // BEIGE WALL
-
-      document.querySelector('#wall-beige')
-        .addEventListener('click', () => {
-
-          backWall.setAttribute(
-            'color',
-            '#E7DFD2'
-          );
-
-          setStatus('Beige back wall selected.');
-
-        });
-
-      // GREEN WALL
-
-      document.querySelector('#wall-green')
-        .addEventListener('click', () => {
-
-          backWall.setAttribute(
-            'color',
-            '#A8B5A0'
-          );
-
-          setStatus('Green back wall selected.');
-
-        });
-
-      // RESET DESIGN
-
-      document.querySelector('#reset')
-        .addEventListener('click', () => {
-
-          chair.setAttribute(
-            'position',
-            '0 0 -2'
-          );
-
-          setChairColor(
-            '#D94B45',
-            '#C93F39'
-          );
-
-          backWall.setAttribute(
-            'color',
-            '#E7DFD2'
-          );
-
-          setStatus(
-            'Design reset: original chair position and colours restored.'
-          );
-
-        });
-
-      // ENABLE MOTION
-
-      document.querySelector('#motion')
-        .addEventListener('click', async () => {
-
+      document.querySelector('#motion').addEventListener(
+        'click',
+        async () => {
           try {
+            if (!('DeviceOrientationEvent' in window)) {
+              setStatus(
+                'Device orientation is not available in this browser.'
+              );
+              return;
+            }
 
             if (
-              typeof DeviceOrientationEvent !== 'undefined' &&
-              typeof DeviceOrientationEvent.requestPermission === 'function'
+              typeof DeviceOrientationEvent.requestPermission ===
+              'function'
             ) {
-
               const permission =
                 await DeviceOrientationEvent.requestPermission();
 
               if (permission !== 'granted') {
-
                 setStatus(
-                  'Motion permission was not granted. Check iPhone Settings and try again.'
+                  'Motion permission was not granted. Please allow access and try again.'
                 );
-
                 return;
               }
-
             }
 
-            setStatus(
-              'Motion permission request completed. Move your phone gently to test camera movement. Browser support may vary.'
-            );
+            if (!motionActive) {
+              const lookControls =
+                cameraEl.components &&
+                cameraEl.components['look-controls'];
 
+              if (lookControls && typeof lookControls.pause === 'function') {
+                lookControls.pause();
+              }
+
+              window.addEventListener(
+                'deviceorientation',
+                handleDeviceOrientation,
+                true
+              );
+
+              motionActive = true;
+              firstMotionEvent = true;
+
+              setStatus(
+                'Permission granted. Waiting for motion sensor data...'
+              );
+            }
           } catch (error) {
-
             setStatus(
               'Motion access is unavailable: ' + error.message
             );
-
           }
+        }
+      );
 
-        });
-
-      // ENTER VR
-
-      document.querySelector('#enter-vr')
-        .addEventListener('click', async () => {
-
+      document.querySelector('#enter-vr').addEventListener(
+        'click',
+        async () => {
           try {
-
-            if (
-              navigator.xr &&
-              navigator.xr.isSessionSupported
-            ) {
-
+            if (navigator.xr && navigator.xr.isSessionSupported) {
               const supported =
                 await navigator.xr.isSessionSupported('immersive-vr');
 
               if (supported) {
-
                 await scene.enterVR();
-
                 setStatus('VR mode started.');
-
               } else {
-
                 setStatus(
-                  'Immersive VR is not supported on this device/browser. The room controls still work in normal mode.'
+                  'Immersive VR is not supported on this device/browser. Normal room viewing is available.'
                 );
-
               }
-
             } else {
-
               setStatus(
-                'Immersive WebXR VR is not available in this browser. Try a WebXR-compatible device/browser. Normal 3D viewing and controls remain available.'
+                'Immersive WebXR VR is not available in this browser. Normal 3D viewing and controls remain available.'
               );
-
             }
-
           } catch (error) {
-
             setStatus(
               'Could not enter VR mode: ' + error.message
             );
-
           }
-
-        });
+        }
+      );
 
       scene.addEventListener('loaded', () => {
-
-        setStatus(
-          'Room loaded. Design controls are ready.'
-        );
-
+        setStatus('Room loaded. Design controls are ready.');
       });
-
     })();
-
   </script>
-
 </body>
 </html>
