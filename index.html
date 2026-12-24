@@ -1,649 +1,444 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Virtual Room with A-Frame | Assignment 05</title>
-
-<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Virtual Interior Room</title>
 
 <style>
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-}
+  body {
+    margin: 0;
+    overflow: hidden;
+    font-family: Tahoma, sans-serif;
+  }
 
-#panel {
-  position: fixed;
-  z-index: 9999;
-  top: 10px;
-  left: 10px;
-  max-width: min(360px, calc(100vw - 20px));
-  box-sizing: border-box;
-  color: white;
-  background: rgba(23,43,57,.94);
-  padding: 12px;
-  border-radius: 10px;
-}
+  canvas { display: block; }
 
-#panel strong {
-  display: block;
-  margin-bottom: 8px;
-}
+  .panel {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    direction: rtl;
+    background: #ffffffdd;
+    padding: 14px 16px;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px #0003;
+    display: grid;
+    gap: 10px;
+    font-size: 14px;
+    z-index: 10;
+  }
 
-#design {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
+  .panel label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+  }
 
-button {
-  border: 0;
-  border-radius: 6px;
-  padding: 9px 11px;
-  font-weight: 600;
-  cursor: pointer;
-  background: #e9eee9;
-  color: #203a35;
-}
+  .panel input {
+    width: 44px;
+    height: 28px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
 
-#enter, #exit, #reset {
-  margin-top: 7px;
-}
-
-#status {
-  display: block;
-  margin-top: 8px;
-  font-size: 13px;
-  line-height: 1.35;
-}
-
-@media(max-width:600px) {
-  #panel {
-    top: 7px;
-    left: 7px;
+  .panel button {
+    border: 0;
     padding: 9px;
-    max-width: calc(100vw - 14px);
+    border-radius: 9px;
+    cursor: pointer;
+    background: #6b4f3a;
+    color: #fff;
+    font: inherit;
   }
-
-  button {
-    padding: 8px 9px;
-    font-size: 12px;
-  }
-}
 </style>
 </head>
 
 <body>
 
-<div id="panel">
+<div class="panel">
+  <label>
+    لون الحيطان
+    <input type="color" id="wallColor" value="#e6d9c8">
+  </label>
 
-<strong>Assignment 05 | Interactive Interior Design</strong>
+  <label>
+    لون الكنبة
+    <input type="color" id="sofaColor" value="#5f7f73">
+  </label>
 
-<span id="design">
-  <button onclick="color('#C62828')">Red Chair</button>
-  <button onclick="color('#1565C0')">Blue Chair</button>
-
-  <button onclick="moveChair(-0.8)">Layout A</button>
-  <button onclick="moveChair(0.8)">Layout B</button>
-
-  <button onclick="wall('#E8DCC8')">Beige Wall</button>
-  <button onclick="wall('#A8BBA2')">Green Wall</button>
-
-  <button onclick="resetRoom()">Reset</button>
-</span>
-
-<button id="enter">Enter VR</button>
-<button id="exit" hidden>Exit VR</button>
-<button id="reset" hidden>Recenter</button>
-
-<span id="status">
-  Choose a design option to update the room.
-</span>
-
+  <button id="mode">🌙 وضع الليل</button>
 </div>
 
-<a-scene
-  vr-mode-ui="enabled:false"
-  background="color:#D9E8F0">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 
-  <a-entity
-    light="type:ambient;intensity:0.85">
-  </a-entity>
+<script type="module">
 
-  <a-entity
-    light="type:directional;intensity:0.65"
-    position="-2 4 3">
-  </a-entity>
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-  <!-- ORIGINAL ROOM SHELL -->
+// ---------- SCENE ----------
+const scene = new THREE.Scene();
 
-  <a-box
-    position="0 -0.05 -2"
-    width="5"
-    height="0.1"
-    depth="4"
-    color="#D8C2A8">
-  </a-box>
+const camera = new THREE.PerspectiveCamera(
+  42, innerWidth / innerHeight, 0.1, 100
+);
 
-  <a-box
-    id="backWall"
-    position="0 1.5 -4"
-    width="5"
-    height="3"
-    depth="0.1"
-    color="#E7DFD2">
-  </a-box>
+camera.position.set(9, 6.5, 10);
 
-  <a-box
-    position="-2.5 1.5 -2"
-    width="0.1"
-    height="3"
-    depth="4"
-    color="#C5D0C9">
-  </a-box>
+// ---------- RENDERER ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
 
-  <a-box
-    position="2.5 1.5 -2"
-    width="0.1"
-    height="3"
-    depth="4"
-    color="#C5D0C9">
-  </a-box>
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+document.body.appendChild(renderer.domElement);
 
-  <!-- ADDED AREA RUG -->
+// ---------- CAMERA CONTROLS ----------
+const controls = new OrbitControls(camera, renderer.domElement);
 
-  <a-box
-    position="0 0.012 -2.65"
-    width="2.65"
-    height="0.025"
-    depth="1.75"
-    color="#B9A58D">
-  </a-box>
+controls.target.set(0, 1.4, 0);
+controls.enableDamping = true;
+controls.minDistance = 5;
+controls.maxDistance = 20;
+controls.maxPolarAngle = Math.PI / 2.1;
+controls.minAzimuthAngle = 0;
+controls.maxAzimuthAngle = Math.PI / 2;
 
-  <a-box
-    position="0 0.028 -2.65"
-    width="2.48"
-    height="0.012"
-    depth="1.58"
-    color="#D9CBB8">
-  </a-box>
+// ---------- HELPER FUNCTIONS ----------
+const mat = (color, roughness = 0.8) =>
+  new THREE.MeshStandardMaterial({ color, roughness });
 
-
-  <!-- ADDED SIDE TABLE -->
-
-  <a-cylinder
-    position="1.55 0.42 -2.7"
-    radius="0.38"
-    height="0.08"
-    color="#8B684C">
-  </a-cylinder>
-
-  <a-cylinder
-    position="1.55 0.21 -2.7"
-    radius="0.055"
-    height="0.38"
-    color="#6F513C">
-  </a-cylinder>
-
-  <a-cylinder
-    position="1.55 0.035 -2.7"
-    radius="0.27"
-    height="0.05"
-    color="#6F513C">
-  </a-cylinder>
-
-  <a-cylinder
-    position="1.55 0.49 -2.7"
-    radius="0.12"
-    height="0.12"
-    color="#D8C2A8">
-  </a-cylinder>
-
-
-  <!-- ADDED INDOOR PLANT -->
-
-  <a-cylinder
-    position="-1.92 0.18 -3.45"
-    radius="0.22"
-    height="0.36"
-    color="#A66F4F">
-  </a-cylinder>
-
-  <a-sphere
-    position="-1.92 0.62 -3.45"
-    radius="0.28"
-    color="#557B58">
-  </a-sphere>
-
-  <a-sphere
-    position="-2.12 0.78 -3.42"
-    radius="0.2"
-    color="#6F956C">
-  </a-sphere>
-
-  <a-sphere
-    position="-1.72 0.82 -3.48"
-    radius="0.21"
-    color="#789B70">
-  </a-sphere>
-
-  <a-sphere
-    position="-1.93 0.95 -3.48"
-    radius="0.2"
-    color="#4F754F">
-  </a-sphere>
-
-
-  <!-- ADDED WALL ARTWORK -->
-
-  <a-box
-    position="0 2.05 -3.925"
-    width="1.15"
-    height="0.72"
-    depth="0.035"
-    color="#F3EDE3">
-  </a-box>
-
-  <a-box
-    position="0 2.05 -3.90"
-    width="0.92"
-    height="0.5"
-    depth="0.018"
-    color="#A8BBA2">
-  </a-box>
-
-  <a-box
-    position="-0.22 2.05 -3.875"
-    width="0.12"
-    height="0.5"
-    depth="0.012"
-    color="#E8DCC8">
-  </a-box>
-
-  <a-box
-    position="0.18 2.05 -3.87"
-    width="0.1"
-    height="0.5"
-    depth="0.012"
-    color="#D3B99A">
-  </a-box>
-
-
-  <!-- CHAIR: MODIFIED POSITION -->
-
-  <a-entity id="chair" position="-0.8 0 -2.1">
-
-    <!-- Seat -->
-    <a-box
-      class="chairColor"
-      position="0 0.5 0"
-      width="1"
-      height="0.1"
-      depth="1"
-      color="#C62828">
-    </a-box>
-
-    <!-- Backrest -->
-    <a-box
-      class="chairColor"
-      position="0 1 -0.45"
-      width="1"
-      height="1"
-      depth="0.1"
-      color="#C62828">
-    </a-box>
-
-    <!-- Legs -->
-    <a-box
-      position="-0.4 0.25 -0.4"
-      width="0.1"
-      height="0.5"
-      depth="0.1"
-      color="#A92D29">
-    </a-box>
-
-    <a-box
-      position="0.4 0.25 -0.4"
-      width="0.1"
-      height="0.5"
-      depth="0.1"
-      color="#A92D29">
-    </a-box>
-
-    <a-box
-      position="-0.4 0.25 0.4"
-      width="0.1"
-      height="0.5"
-      depth="0.1"
-      color="#A92D29">
-    </a-box>
-
-    <a-box
-      position="0.4 0.25 0.4"
-      width="0.1"
-      height="0.5"
-      depth="0.1"
-      color="#A92D29">
-    </a-box>
-
-  </a-entity>
-
-
-  <!-- CAMERA -->
-
-  <a-camera
-    id="view"
-    position="0 1.6 0"
-    look-controls="magicWindowTrackingEnabled:false"
-    wasd-controls="acceleration:18">
-  </a-camera>
-
-</a-scene>
-
-
-<script>
-
-const DEFAULT_X = -0.8;
-const DEFAULT_Z = -2.1;
-
-const statusEl = document.querySelector("#status");
-
-
-/* CHAIR COLOUR */
-
-function color(c) {
-
-  document.querySelectorAll(".chairColor")
-    .forEach(e => e.setAttribute("color", c));
-
-  document.querySelectorAll("#chair > a-box:not(.chairColor)")
-    .forEach(e => e.setAttribute("color", c));
-
-  statusEl.textContent = "Chair colour updated.";
+function add(geometry, material, x, y, z) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  return mesh;
 }
 
+const box = (w, h, d, m, x, y, z) =>
+  add(new THREE.BoxGeometry(w, h, d), m, x, y, z);
 
-/* CHAIR POSITION */
+const cyl = (r1, r2, h, m, x, y, z) =>
+  add(new THREE.CylinderGeometry(r1, r2, h, 32), m, x, y, z);
 
-function moveChair(x) {
+// ---------- MATERIALS ----------
+const wall = mat("#e6d9c8");
+const sofa = mat("#5f7f73");
+const wood = mat("#8a5a3a", 0.6);
+const white = mat("#f7f3ec");
+const gold = mat("#c79a4b", 0.4);
+const green = mat("#3f7d4a");
 
-  document.querySelector("#chair")
-    .setAttribute("position", {
-      x: x,
-      y: 0,
-      z: DEFAULT_Z
-    });
+// ---------- FLOOR AND WALLS ----------
+box(8, 0.1, 8, mat("#6e4930"), 0, -0.1, 0);
 
-  statusEl.textContent =
-    x < 0 ? "Layout A selected." : "Layout B selected.";
+const planks = [
+  mat("#b98a5e", 0.6),
+  mat("#ad7e54", 0.6),
+  mat("#c2946a", 0.6)
+];
+
+for (let i = 0; i < 16; i++) {
+  box(
+    0.48, 0.05, 8,
+    planks[i % 3],
+    -3.75 + i * 0.5,
+    -0.025,
+    0
+  );
 }
 
+box(8.2, 4.5, 0.2, wall, -0.1, 2.25, -4.1);
+box(0.2, 4.5, 8, wall, -4.1, 2.25, 0);
 
-/* BACK WALL COLOUR */
+box(8, 0.2, 0.06, white, 0, 0.1, -3.97);
+box(0.06, 0.2, 8, white, -3.97, 0.1, 0);
 
-function wall(c) {
+// ---------- RUG ----------
+cyl(2.1, 2.1, 0.03, mat("#efe5d5", 1), 0.4, 0.02, -0.6);
+cyl(1.8, 1.8, 0.03, mat("#d4b99a", 1), 0.4, 0.03, -0.6);
 
-  document.querySelector("#backWall")
-    .setAttribute("color", c);
+// ---------- SOFA GROUP ----------
+const sofaGroup = new THREE.Group();
 
-  statusEl.textContent = "Back wall colour updated.";
-}
-
-
-/* RESET DESIGN */
-
-function resetRoom() {
-
-  color("#C62828");
-  moveChair(DEFAULT_X);
-  wall("#E7DFD2");
-
-  statusEl.textContent = "Original design restored.";
-}
-
-
-/* VR CONTROLS */
-
-const scene = document.querySelector("a-scene");
-const view = document.querySelector("#view");
-
-const enter = document.querySelector("#enter");
-const exit = document.querySelector("#exit");
-const recenter = document.querySelector("#reset");
-
-
-scene.addEventListener("loaded", () => {
-
-  const T = AFRAME.THREE;
-  const renderer = scene.renderer;
-  const stereo = new T.StereoCamera();
-
-  stereo.eyeSep = 0.064;
-  stereo.aspect = 0.5;
-
-  const renderOriginal = renderer.render.bind(renderer);
-  const size = new T.Vector2();
-
-  let active = false;
-  let savedRotation = null;
-  let raw = null;
-  let reference = null;
-
-  const euler = new T.Euler();
-  const q = new T.Quaternion();
-  const zAxis = new T.Vector3(0, 0, 1);
-
-  const fix = new T.Quaternion(
-    -Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)
+function sofaBox(w, h, d, material, x, y, z) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    material
   );
 
-  const rad = T.MathUtils.degToRad;
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
 
+  sofaGroup.add(mesh);
+  return mesh;
+}
 
-  /* PHONE ORIENTATION */
+// Sofa seat
+sofaBox(3.6, 0.4, 1.3, sofa, 0.4, 0.4, -3);
 
-  function orientation(e) {
+// Backrest
+sofaBox(3.6, 1.1, 0.35, sofa, 0.4, 0.95, -3.55);
 
-    if (
-      e.alpha == null ||
-      e.beta == null ||
-      e.gamma == null
-    ) {
-      statusEl.textContent =
-        "Orientation sensor data is unavailable.";
-      return;
-    }
+// Armrests
+sofaBox(0.35, 0.85, 1.3, sofa, -1.5, 0.62, -3);
+sofaBox(0.35, 0.85, 1.3, sofa, 2.3, 0.62, -3);
 
-    const angle =
-      screen.orientation?.angle ??
-      window.orientation ??
-      0;
+// Seat cushions
+for (const x of [-0.45, 1.25]) {
+  sofaBox(1.62, 0.22, 1.05, sofa, x, 0.71, -2.88);
+}
 
-    euler.set(
-      rad(e.beta),
-      rad(e.alpha),
-      -rad(e.gamma),
-      "YXZ"
+// Decorative pillows
+for (const [x, material] of [[-0.95, gold], [1.75, white]]) {
+  const pillow = sofaBox(
+    0.6, 0.6, 0.18,
+    material, x, 1.1, -3.2
+  );
+  pillow.rotation.x = -0.25;
+}
+
+// Sofa legs
+for (const x of [-1.4, 2.2]) {
+  for (const z of [-3.5, -2.5]) {
+    const leg = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.04, 0.2, 24),
+      wood
     );
 
-    raw = new T.Quaternion()
-      .setFromEuler(euler)
-      .multiply(fix)
-      .multiply(
-        q.setFromAxisAngle(zAxis, -rad(angle))
-      );
+    leg.position.set(x, 0.1, z);
+    leg.castShadow = true;
+    sofaGroup.add(leg);
+  }
+}
 
-    if (!reference) {
+// Move the entire sofa to the right
+sofaGroup.position.set(1, 0, 0);
 
-      reference = raw.clone();
+scene.add(sofaGroup);
 
-      statusEl.textContent =
-        "Motion is active. Move your phone to look around the room.";
-    }
+// ---------- COFFEE TABLE ----------
+cyl(0.85, 0.85, 0.09, wood, 0.4, 0.65, -0.6);
 
-    view.object3D.quaternion.copy(
-      savedRotation.clone().multiply(
-        reference.clone().invert().multiply(raw)
-      )
+for (let i = 0; i < 3; i++) {
+  const a = (i / 3) * Math.PI * 2;
+
+  cyl(
+    0.05, 0.04, 0.6,
+    wood,
+    0.4 + Math.cos(a) * 0.55,
+    0.32,
+    -0.6 + Math.sin(a) * 0.55
+  );
+}
+
+box(0.5, 0.06, 0.35, gold, 0.2, 0.73, -0.45);
+box(0.42, 0.06, 0.3, white, 0.2, 0.79, -0.45);
+cyl(0.09, 0.07, 0.16, white, 0.8, 0.78, -0.75);
+
+// ---------- WALL ART ----------
+[
+  ["#c97b5a", -0.8],
+  ["#5f7f73", 0.4],
+  ["#d9b26a", 1.6]
+].forEach(([color, x]) => {
+  box(0.95, 1.25, 0.06, wood, x, 2.8, -3.96);
+  box(0.83, 1.13, 0.04, white, x, 2.8, -3.93);
+
+  const art = cyl(0.27, 0.27, 0.03, mat(color), x, 2.85, -3.9);
+  art.rotation.x = Math.PI / 2;
+});
+
+// ---------- WINDOW AND CURTAINS ----------
+const glass = new THREE.MeshBasicMaterial({ color: "#bfe6fb" });
+
+box(0.08, 2.2, 2.4, white, -3.96, 2.5, -0.8);
+
+const pane = box(0.04, 2, 2.2, glass, -3.91, 2.5, -0.8);
+pane.castShadow = false;
+
+box(0.06, 2, 0.07, white, -3.88, 2.5, -0.8);
+box(0.06, 0.07, 2.2, white, -3.88, 2.5, -0.8);
+
+const rod = cyl(0.03, 0.03, 3.6, gold, -3.78, 3.85, -0.8);
+rod.rotation.x = Math.PI / 2;
+
+for (const start of [-2.45, 0.35]) {
+  for (let i = 0; i < 5; i++) {
+    cyl(0.08, 0.1, 3.6, white, -3.78, 2.03, start + i * 0.13);
+  }
+}
+
+// ---------- BOOKSHELF ----------
+box(0.06, 2.8, 1.6, wood, -3.92, 1.4, 2.6);
+
+for (const z of [1.8, 3.4]) {
+  box(0.6, 2.8, 0.07, wood, -3.65, 1.4, z);
+}
+
+for (let s = 0; s < 5; s++) {
+  box(0.6, 0.07, 1.6, wood, -3.65, 0.05 + s * 0.68, 2.6);
+}
+
+const bookColors = [
+  "#b8573f", "#34596b", "#d9b26a",
+  "#70866b", "#efe5d5"
+].map(c => mat(c));
+
+for (let s = 0; s < 4; s++) {
+  for (let b = 0; b < 8; b++) {
+    const h = 0.36 + ((b * 7 + s * 3) % 5) * 0.035;
+
+    box(
+      0.35, h, 0.1,
+      bookColors[(b + s * 2) % 5],
+      -3.6,
+      0.09 + s * 0.68 + h / 2,
+      1.96 + b * 0.125
     );
   }
+}
 
+// ---------- FLOOR LAMP GROUP ----------
+// The complete lamp is moved to the left side.
 
-  /* STEREOSCOPIC LEFT AND RIGHT EYE VIEW */
+const lampGroup = new THREE.Group();
 
-  renderer.render = function(world, camera) {
+const lampX = -2.5;
+const lampZ = -1.5;
 
-    if (!active || camera !== scene.camera) {
-      return renderOriginal(world, camera);
-    }
+const lampBase = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.32, 0.28, 0.06, 32),
+  gold
+);
+lampBase.position.set(0, 0.03, 0);
+lampBase.castShadow = true;
+lampGroup.add(lampBase);
 
-    camera.updateMatrixWorld(true);
-    stereo.update(camera);
+const lampPole = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.03, 0.03, 2.2, 24),
+  gold
+);
+lampPole.position.set(0, 1.1, 0);
+lampPole.castShadow = true;
+lampGroup.add(lampPole);
 
-    renderer.getSize(size);
+const shadeMat = new THREE.MeshStandardMaterial({
+  color: "#fff0d0",
+  emissive: "#ffb75e",
+  emissiveIntensity: 0.1,
+  side: THREE.DoubleSide
+});
 
-    const w = Math.floor(size.x / 2);
-    const h = size.y;
+const shade = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.28, 0.45, 0.55, 32, 1, true),
+  shadeMat
+);
+shade.position.set(0, 2.3, 0);
+shade.castShadow = false;
+lampGroup.add(shade);
 
-    renderer.setScissorTest(true);
+// Set the new lamp location
+lampGroup.position.set(lampX, 0, lampZ);
+scene.add(lampGroup);
 
-    renderer.setViewport(0, 0, w, h);
-    renderer.setScissor(0, 0, w, h);
-    renderOriginal(world, stereo.cameraL);
+// ---------- LIGHTING ----------
+const ambient = new THREE.HemisphereLight(
+  "#ffffff", "#b08a68", 1.6
+);
 
-    renderer.setViewport(w, 0, size.x - w, h);
-    renderer.setScissor(w, 0, size.x - w, h);
-    renderOriginal(world, stereo.cameraR);
+const sun = new THREE.DirectionalLight("#fff1da", 2.2);
 
-    renderer.setScissorTest(false);
-    renderer.setViewport(0, 0, size.x, h);
-  };
+sun.position.set(6, 9, 7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.normalBias = 0.03;
 
+Object.assign(sun.shadow.camera, {
+  left: -8,
+  right: 8,
+  top: 8,
+  bottom: -8
+});
 
-  /* ENTER VR */
+// Point light moves with the lamp
+const lampLight = new THREE.PointLight("#ffb866", 0, 12);
+lampLight.position.set(lampX, 2.2, lampZ);
 
-  enter.onclick = async () => {
+scene.add(ambient, sun, lampLight);
 
-    if (!window.isSecureContext) {
+// ---------- DAY / NIGHT MODE ----------
+let night = false;
 
-      statusEl.textContent =
-        "Use the public HTTPS website for motion access.";
+const modeButton = document.getElementById("mode");
 
-      return;
-    }
+function applyMode() {
+  scene.background = new THREE.Color(
+    night ? "#171b2b" : "#dfe9ea"
+  );
 
-    if (!window.DeviceOrientationEvent) {
+  ambient.intensity = night ? 0.45 : 1.6;
+  sun.intensity = night ? 0.25 : 2.2;
 
-      statusEl.textContent =
-        "Orientation sensor is unavailable in this browser.";
+  sun.color.set(night ? "#8fa8ff" : "#fff1da");
 
-      return;
-    }
+  lampLight.intensity = night ? 28 : 0;
 
-    try {
+  shadeMat.emissiveIntensity = night ? 1.3 : 0.1;
 
-      if (
-        typeof DeviceOrientationEvent.requestPermission === "function"
-      ) {
+  glass.color.set(night ? "#1c2b55" : "#bfe6fb");
 
-        const permission =
-          await DeviceOrientationEvent.requestPermission();
+  modeButton.textContent = night
+    ? "☀️ وضع النهار"
+    : "🌙 وضع الليل";
+}
 
-        if (permission !== "granted") {
+modeButton.onclick = () => {
+  night = !night;
+  applyMode();
+};
 
-          statusEl.textContent =
-            "Motion permission was not granted.";
+// ---------- WALL COLOR CONTROL ----------
+document.getElementById("wallColor").oninput = e => {
+  wall.color.set(e.target.value);
+};
 
-          return;
-        }
-      }
+// ---------- SOFA COLOR CONTROL ----------
+document.getElementById("sofaColor").oninput = e => {
+  sofa.color.set(e.target.value);
+};
 
-    } catch (e) {
+applyMode();
 
-      statusEl.textContent =
-        "Motion sensor permission failed.";
+// ---------- RESIZE ----------
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
 
-      return;
-    }
-
-    savedRotation = view.object3D.quaternion.clone();
-
-    reference = null;
-    raw = null;
-
-    view.setAttribute("look-controls", "enabled", false);
-    view.setAttribute("wasd-controls", "enabled", false);
-
-    active = true;
-
-    document.querySelector("#design").hidden = true;
-
-    enter.hidden = true;
-    exit.hidden = false;
-    recenter.hidden = false;
-
-    statusEl.textContent =
-      "Waiting for motion sensor data. Hold the phone horizontally.";
-
-    window.addEventListener(
-      "deviceorientation",
-      orientation
-    );
-  };
-
-
-  /* RECENTER VIEW */
-
-  recenter.onclick = () => {
-
-    if (raw) {
-
-      reference = raw.clone();
-
-      statusEl.textContent = "View recentered.";
-
-    } else {
-
-      statusEl.textContent =
-        "Waiting for orientation data before recentering.";
-    }
-  };
-
-
-  /* EXIT VR */
-
-  exit.onclick = () => {
-
-    active = false;
-
-    window.removeEventListener(
-      "deviceorientation",
-      orientation
-    );
-
-    if (savedRotation) {
-      view.object3D.quaternion.copy(savedRotation);
-    }
-
-    view.setAttribute("look-controls", "enabled", true);
-    view.setAttribute("wasd-controls", "enabled", true);
-
-    document.querySelector("#design").hidden = false;
-
-    enter.hidden = false;
-    exit.hidden = true;
-    recenter.hidden = true;
-
-    statusEl.textContent =
-      "Normal view. Design controls are available.";
-  };
-
+// ---------- ANIMATION ----------
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
 });
 
 </script>
-
 </body>
 </html>
